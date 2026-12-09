@@ -14,5 +14,14 @@ resource "aws_lambda_permission" "lambda_permissions" {
   source_arn               = each.value.source_arn
   statement_id             = each.value.statement_id
   statement_id_prefix      = each.value.statement_id_prefix
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+    }
+  }
 }
 

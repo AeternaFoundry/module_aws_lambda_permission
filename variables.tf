@@ -16,6 +16,10 @@ Optional:
     - source_arn
     - statement_id
     - statement_id_prefix
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
 EOT
 
   type = map(object({
@@ -32,7 +36,52 @@ EOT
     source_arn               = optional(string)
     statement_id             = optional(string)
     statement_id_prefix      = optional(string)
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+    }))
   }))
-  # Note: 9 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.lambda_permissions : (
+        v.event_source_token == null || ((can(regex("^[0-9A-Za-z_.-]+$", v.event_source_token))) && (length(v.event_source_token) >= 1 && length(v.event_source_token) <= 256))
+      )
+    ])
+    error_message = "all of: must contain alphanumeric, periods, underscores or dashes only; must be between 1 and 256 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.lambda_permissions : (
+        (length(v.function_name) >= 1 && length(v.function_name) <= 140)
+      )
+    ])
+    error_message = "all of: must be between 1 and 140 characters (1 further check(s) enforced by the provider, not mirrored here)"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.lambda_permissions : (
+        v.qualifier == null || ((can(regex("^[0-9A-Za-z_$-]+$", v.qualifier))) && (length(v.qualifier) >= 1 && length(v.qualifier) <= 128))
+      )
+    ])
+    error_message = "all of: must contain alphanumeric, dollar signs, underscores or dashes only; must be between 1 and 128 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.lambda_permissions : (
+        v.statement_id == null || ((can(regex("^[0-9A-Za-z_-]+$", v.statement_id))) && (length(v.statement_id) >= 1 && length(v.statement_id) <= 100))
+      )
+    ])
+    error_message = "all of: must contain alphanumeric, underscores or dashes only; must be between 1 and 100 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.lambda_permissions : (
+        v.statement_id_prefix == null || ((can(regex("^[0-9A-Za-z_-]+$", v.statement_id_prefix))) && (length(v.statement_id_prefix) >= 1 && length(v.statement_id_prefix) <= 100))
+      )
+    ])
+    error_message = "all of: must contain alphanumeric, underscores or dashes only; must be between 1 and 100 characters"
+  }
+  # Note: 4 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
